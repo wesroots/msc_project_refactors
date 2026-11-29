@@ -13,4 +13,7 @@ This project was originally developed as part of my MSc Data Science coursework.
 | Model checkpointing | Individually defined callbacks | Reusable checkpoint function |
 | Model training | Repeated training code | Reusable training function |
 | Model evaluation | Repeated evaluation logic | Model container class for performance metrics and training metadata |
-| Fixed edge-filter CNN added | Models 0&ndash;3 only &mdash; no fixed edge-filter model | Predefined, non-trainable edge and line filters in an additional model |
+| Fixed edge-filter CNN added\* | Models 0–3 only; exclusively learnable convolutional filters | Additional CNN incorporating 18 fixed, predefined edge and line detection filters |
+
+\* **Inspired by the Predefined Filter Module (PFM) proposed by [Linse et al. (2024)](https://arxiv.org/abs/2410.16897).**
+* The first convolutional layer of CNN4 adopts their 18-filter configuration, with kernel weights remaining fixed throughout training.

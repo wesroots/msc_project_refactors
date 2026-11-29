@@ -12,27 +12,27 @@ from pathlib import Path
 from numpy.typing import NDArray
 from sklearn.model_selection import train_test_split
 
-from comp7017.config import RANDOM_SEED, CLASSES, DATA_BASE_URL, DATA_DIR, BMC_PATH
+from comp7017.config import RANDOM_SEED, CLASSES, DATA_BASE_URL, BITMAPS_DIR
 
 random.seed(RANDOM_SEED)
 np.random.seed(RANDOM_SEED)
 tf.random.set_seed(RANDOM_SEED)
 
-DATA_DIR.mkdir(parents=True, exist_ok=True)
+BITMAPS_DIR.mkdir(parents=True, exist_ok=True)
 
 def load_classes():
     print("Downloading classes...", end=" ", flush=True)
     n_new_dl = 0
     n_existing_dl = 0
     for cls in CLASSES:
-        filepath = DATA_DIR / f"full_numpy_bitmap_{cls}.npy"
+        filepath = BITMAPS_DIR / f"full_numpy_bitmap_{cls}.npy"
         if not os.path.exists(filepath):
             urllib.request.urlretrieve(DATA_BASE_URL + cls + ".npy", filepath)
             n_new_dl += 1
         else:
             n_existing_dl += 1
     print("Done.")
-    print(f"{n_new_dl} file(s) downloaded; {n_existing_dl} already downloaded.\n")
+    print(f"{n_new_dl} file(s) downloaded; {n_existing_dl} already downloaded.")
 
 def prepare_xy_splits() -> tuple[NDArray, NDArray]:
     print("Preparing X/y splits...", end=" ", flush=True)
@@ -40,7 +40,7 @@ def prepare_xy_splits() -> tuple[NDArray, NDArray]:
     y_list = []
 
     for label, cls in enumerate(CLASSES):
-        data = np.load(DATA_DIR / f"full_numpy_bitmap_{cls}.npy")
+        data = np.load(BITMAPS_DIR / f"full_numpy_bitmap_{cls}.npy")
         data = data[:7500]
 
         X_list.append(data)
@@ -52,7 +52,7 @@ def prepare_xy_splits() -> tuple[NDArray, NDArray]:
     y = np.concatenate(y_list)
 
     print("Done.")
-    print(f" - X: {X.shape}, y: {y.shape}\n")
+    print(f" - X: {X.shape}, y: {y.shape}")
 
     return (X, y)
 

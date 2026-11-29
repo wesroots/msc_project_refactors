@@ -10,31 +10,48 @@ import tensorflow as tf
 from keras import layers
 from sklearn.metrics import confusion_matrix, precision_score, recall_score, f1_score
 from keras.callbacks import ModelCheckpoint
+from pathlib import Path
 
 from comp7017.kernels import get_prior_kernels, generate_random_kernels
 
 tf.get_logger().setLevel("ERROR")
 
 # Model container class
-class ModelContainer:
-    def __init__(self, tf_model, history, train_time, X_test, y_test):
+class ModelResults:
+    def __init__(self, tf_model, history, train_time):
+        # TF model object (BMC; best accuracy)
         self.tf_model = tf_model
+        # TF model name
         self.name = tf_model.name
+        # TF model history
         self.history = history.history
+        # TF model train time
         self.train_time = train_time
 
-        probs = self.tf_model.predict(X_test, batch_size=32)
-        self.y_pred = np.argmax(probs, axis=1)
-
-        self.test_loss, self.test_acc = self.tf_model.evaluate(X_test, y_test, verbose=0)
-
-        self.precision = precision_score(y_test, self.y_pred, average="macro")
-        self.recall = recall_score(y_test, self.y_pred, average="macro")
-        self.f1 = f1_score(y_test, self.y_pred, average="macro")
-
+        # Intra-training validation-set results
         self.best_epoch = int(np.argmax(self.history["val_accuracy"])) + 1
         self.ckpt_val_acc = self.history["val_accuracy"][self.best_epoch - 1]
         self.ckpt_val_loss = self.history["val_loss"][self.best_epoch - 1]
+
+    # def test_evaluate(self, X_test, y_test) -> None:
+    #     """
+    #     Evalaute on test set
+    #     """
+    #     # Test-set softmax class probabilities for each image in test set
+    #     test_probs = self.tf_model.predict(X_test, batch_size=32)
+    #     # Highest probability class for each image in test set
+    #     self.y_pred = np.argmax(test_probs, axis=1)
+
+    #     # Test loss
+    #     self.test_loss, self.test_acc = self.tf_model.evaluate(X_test, y_test, verbose=0)
+
+    #     # P/R/F1
+    #     self.precision = precision_score(y_test, self.y_pred, average="macro")
+    #     self.recall = recall_score(y_test, self.y_pred, average="macro")
+    #     self.f1 = f1_score(y_test, self.y_pred, average="macro")
+
+    def export_results(self, path: Path):
+        pass
 
     def __repr__(self):
         return f"{self.tf_model.name}"
@@ -144,6 +161,9 @@ def _build_m3(X_train, normalizer=normalizer):
 
     return model
 
+# CNN4 -> iterative refinement
+# Fixed edge-filter tensor in first convolutional layer, as per Linse et al. (2024),
+# https://arxiv.org/abs/2410.16897
 def _build_m4(X_train, normalizer = normalizer):
 
     # region
@@ -215,13 +235,16 @@ def compile_model(model, loss = "sparse_categorical_crossentropy", optimizer="ad
     model.compile(loss=loss, optimizer=optimizer, metrics=metrics)
     print("Done.")
 
-ALL_MODELS = False
+ALL_MODELS = True
 CURR_MODEL = _build_m4
 
 # Build models
 def build_models(X_train):
     if ALL_MODELS:
-        for builder in (_build_m0, _build_m1, _build_m2, _build_m3):
-            yield builder(X_train)
+        for i, builder in enumerate(
+            (_build_m0, _build_m1, _build_m2, _build_m3, _build_m4),
+            start=1
+        ):
+            yield i, builder(X_train)
     else:
         yield CURR_MODEL(X_train)

@@ -1,13 +1,11 @@
 from comp7017.data import load_classes, prepare_xy_splits, prepare_ttv_splits
-from comp7017.tf_models import build_models, compile_model
-from comp7017.tf_models import ModelContainer
+from comp7017.tf_models import build_models, compile_model, ModelResults
 from comp7017.training import create_callback, fit_model
+from comp7017.exporting import export_training_results
 
 from keras.models import load_model
 
 def main():
-
-    ALL_MODELS = True
 
     # ---------- LOAD DATA ----------
     print("<<< LOADING & PROCESSING DATA >>>")
@@ -20,11 +18,11 @@ def main():
     # ---------- FIT MODEL ----------
     model_generator = build_models(ttv_splits["X_train"])
 
-    for model in model_generator:
-        print(f"<<< CONSTRUCTING & FITTING MODEL ('{model.name}') >>>")
+    for i, model in model_generator:
+        print(f"<<< CONSTRUCTING & FITTING MODEL {i} ('{model.name}') >>>")
         compile_model(model)
 
-        callback, bmc_path = create_callback(model.name)
+        callback, bmc_path = create_callback(model.name, i)
         hist, train_time = fit_model(
             model=model,
             X_train=ttv_splits["X_train"],
@@ -34,17 +32,20 @@ def main():
             bmc_callback=callback
         )
 
-        print("Loading best checkpoint weights...", end=" ", flush=True)
+        print("Loading BMC state...", end=" ", flush=True)
         bmc_model = load_model(bmc_path)
-        print("Done")
+        print("Done.")
 
-        model_container = ModelContainer(
+        model_results = ModelResults(
             tf_model=bmc_model,
             history=hist,
             train_time=train_time,
-            X_test=ttv_splits["X_test"],
-            y_test=ttv_splits["y_test"]
         )
+
+        print(f"BMC val: {model_results.ckpt_val_acc:.3f} acc / {model_results.ckpt_val_loss:.3f} loss.")
+
+        export_training_results(model_results, i)
+        print("")
 
 if __name__ == "__main__":
     main()

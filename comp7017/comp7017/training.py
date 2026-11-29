@@ -1,5 +1,5 @@
 from keras.callbacks import ModelCheckpoint
-from comp7017.config import BMC_PATH
+from comp7017.config import BMC_DIR
 from pathlib import Path
 
 import time
@@ -8,13 +8,18 @@ BATCH_SIZE = 32
 EPOCHS = 15
 VERBOSE = True
 
-def create_callback(name: str, monitor: str = "val_accuracy", path: Path = BMC_PATH) -> tuple[ModelCheckpoint, Path]:
+def create_callback(
+        name: str,
+        model_number: int,
+        monitor: str = "val_accuracy",
+        path: Path = BMC_DIR
+    ) -> tuple[ModelCheckpoint, Path]:
 
-    print(f"Creating callback for model '{name}'...", end=" ", flush=True)
+    print(f"Creating callback...", end=" ", flush=True)
 
     path.mkdir(parents=True, exist_ok=True)
 
-    ckpt_file_path = path / f"checkpoint.{name}.keras"
+    ckpt_file_path = path / f"checkpoint.{model_number}_{name}.keras"
 
     checkpoint = ModelCheckpoint(
         filepath=ckpt_file_path,
@@ -34,7 +39,7 @@ def fit_model(
 
     start_time = time.perf_counter()
 
-    print(f"Training model '{model.name}'")
+    print(f"Beginning training...")
 
     hist = model.fit(
         X_train, y_train,
@@ -45,8 +50,7 @@ def fit_model(
         callbacks=[bmc_callback]
     )
 
-    print("")
-
     train_time = time.perf_counter() - start_time
-    print(f"Elapsed time: {train_time // 60:.0f}m {train_time % 60:.2f}s")
+    print(f"Training complete; elapsed time: {train_time // 60:.0f}m {train_time % 60:.2f}s.")
+
     return hist, train_time
