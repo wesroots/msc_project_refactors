@@ -32,12 +32,8 @@ def main():
             bmc_callback=callback
         )
 
-        print("Loading BMC state...", end=" ", flush=True)
-        bmc_model = load_model(bmc_path)
-        print("Done.")
-
         model_results = ModelResults(
-            tf_model=bmc_model,
+            name=model.name,
             history=hist,
             train_time=train_time,
         )

@@ -18,11 +18,9 @@ tf.get_logger().setLevel("ERROR")
 
 # Model container class
 class ModelResults:
-    def __init__(self, tf_model, history, train_time):
-        # TF model object (BMC; best accuracy)
-        self.tf_model = tf_model
+    def __init__(self, name, history, train_time):
         # TF model name
-        self.name = tf_model.name
+        self.name = name
         # TF model history
         self.history = history.history
         # TF model train time
@@ -168,19 +166,15 @@ def _build_m4(X_train, normalizer = normalizer):
 
     # region
     # Normalizer
-    print("Constructing normalizer...", end=" ", flush=True)
     normalizer.adapt(X_train)
-    print("Done.")
 
     # Initializer 1
-    print("Constructing 'initializer_1'...", end=" ", flush=True)
-    initializer_1 = get_prior_kernels(n_channels=1)
-    print("Done.")
+    initializer_1 = keras.initializers.Constant(
+        get_prior_kernels(n_channels=1), # type: ignore
+    )
 
     # Initializer 2
-    print("Constructing 'initializer_2'...", end=" ", flush=True)
     initializer_2 = generate_random_kernels(shape=(3,3,18,32))
-    print("Done.")
     # endregion
 
     # region Model architecture
@@ -235,7 +229,7 @@ def compile_model(model, loss = "sparse_categorical_crossentropy", optimizer="ad
     model.compile(loss=loss, optimizer=optimizer, metrics=metrics)
     print("Done.")
 
-ALL_MODELS = True
+ALL_MODELS = False
 CURR_MODEL = _build_m4
 
 # Build models
@@ -247,4 +241,4 @@ def build_models(X_train):
         ):
             yield i, builder(X_train)
     else:
-        yield CURR_MODEL(X_train)
+        yield 5, CURR_MODEL(X_train)
