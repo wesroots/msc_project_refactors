@@ -5,9 +5,15 @@ os.environ["TF_ENABLE_ONEDNN_OPTS"] = "0"
 
 import keras
 import numpy as np
+import tensorflow as tf
+
 from keras import layers
 from sklearn.metrics import confusion_matrix, precision_score, recall_score, f1_score
 from keras.callbacks import ModelCheckpoint
+
+from comp7017.kernels import get_prior_kernels, generate_random_kernels
+
+tf.get_logger().setLevel("ERROR")
 
 # Model container class
 class ModelContainer:
@@ -138,6 +144,69 @@ def _build_m3(X_train, normalizer=normalizer):
 
     return model
 
+def _build_m4(X_train, normalizer = normalizer):
+
+    # region
+    # Normalizer
+    print("Constructing normalizer...", end=" ", flush=True)
+    normalizer.adapt(X_train)
+    print("Done.")
+
+    # Initializer 1
+    print("Constructing 'initializer_1'...", end=" ", flush=True)
+    initializer_1 = get_prior_kernels(n_channels=1)
+    print("Done.")
+
+    # Initializer 2
+    print("Constructing 'initializer_2'...", end=" ", flush=True)
+    initializer_2 = generate_random_kernels(shape=(3,3,18,32))
+    print("Done.")
+    # endregion
+
+    # region Model architecture
+    model = keras.Sequential([
+        # Input layer
+        layers.Input(shape=(784,)),
+
+        # Norm. layer
+        normalizer,
+
+        # Reshape layer
+        layers.Reshape((28,28,1)),
+
+        # Filter section 1
+        layers.Conv2D(
+            filters=18, kernel_size=3,
+            kernel_initializer=initializer_1, trainable=False,
+            padding="same", use_bias=False
+        ),
+        layers.BatchNormalization(),
+        layers.ReLU(),
+        layers.MaxPooling2D(pool_size=(2,2)),
+
+        # Filter section 2
+        layers.Conv2D(
+            filters=32, kernel_size=3,
+            kernel_initializer=initializer_2, trainable=True,
+            padding="same", use_bias=False
+        ),
+        layers.BatchNormalization(),
+        layers.ReLU(),
+        layers.MaxPooling2D(pool_size=(2,2)),
+
+        # Small regular ANN
+        layers.Flatten(),
+        layers.Dense(units=128, activation="relu"),
+        layers.Dropout(0.45),
+        layers.Dense(units=64, activation="relu"),
+
+        # Output layer
+        layers.Dense(units=10, activation="softmax"),
+    ], name="cnn_dense_head")
+    # endregion
+
+    return model
+
 # Compile model
 def compile_model(model, loss = "sparse_categorical_crossentropy", optimizer="adam", metrics=None):
     print("Compiling model...", end=" ", flush=True)
@@ -147,7 +216,6 @@ def compile_model(model, loss = "sparse_categorical_crossentropy", optimizer="ad
     print("Done.")
 
 ALL_MODELS = False
-from comp7017.edge_cnn import _build_m4
 CURR_MODEL = _build_m4
 
 # Build models
@@ -156,4 +224,4 @@ def build_models(X_train):
         for builder in (_build_m0, _build_m1, _build_m2, _build_m3):
             yield builder(X_train)
     else:
-        return CURR_MODEL(X_train)
+        yield CURR_MODEL(X_train)

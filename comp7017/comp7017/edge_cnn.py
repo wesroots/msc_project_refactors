@@ -1,11 +1,27 @@
 import keras
 from keras import layers
 
-from comp7017.kernels import generate_prior_kernels, generate_random_kernels, construct_initializer
+from comp7017.kernels import generate_prior_kernels, generate_random_kernels
+from comp7017.tf_models import normalizer
 
-def _build_m4(X_train, initializer, normalizer):
+def _build_m4(X_train, normalizer = normalizer):
 
+    # Normalizer
+    print("Constructing normalizer...", end=" ", flush=True)
     normalizer.adapt(X_train)
+    print("Done.")
+
+    # Initializer 1
+    print("Constructing 'initializer_1'...", end=" ", flush=True)
+    initializer_1 = generate_prior_kernels(n_channels=1)
+    print("Done.")
+    print(f" - Shape: {initializer_1.shape}")
+
+    # Initializer 2
+    print("Constructing 'initializer_2'...", end=" ", flush=True)
+    initializer_2 = generate_random_kernels(shape=(3,3,32,14))
+    print("Done.")
+    print(f" - Shape: {initializer_2.shape}")
 
     model = keras.Sequential([
         # Input layer
@@ -19,8 +35,8 @@ def _build_m4(X_train, initializer, normalizer):
 
         # Filter section 1
         layers.Conv2D(
-            filters=32, kernel_size=3,
-            kernel_initializer=initializer, trainable=False,
+            filters=18, kernel_size=3,
+            kernel_initializer=initializer_1, trainable=False,
             padding="same", use_bias=False
         ),
         layers.BatchNormalization(),
@@ -30,7 +46,7 @@ def _build_m4(X_train, initializer, normalizer):
         # Filter section 2
         layers.Conv2D(
             filters=32, kernel_size=3,
-            kernel_initializer=initializer, trainable=False,
+            kernel_initializer=initializer_2, trainable=True,
             padding="same", use_bias=False
         ),
         layers.BatchNormalization(),

@@ -18,9 +18,7 @@ def main():
     ttv_splits = prepare_ttv_splits(X, y)
 
     # ---------- FIT MODEL ----------
-    print("Constructing model...", end=" ", flush=True)
     model_generator = build_models(ttv_splits["X_train"])
-    print("Done.")
 
     for model in model_generator:
         print(f"<<< CONSTRUCTING & FITTING MODEL ('{model.name}') >>>")
