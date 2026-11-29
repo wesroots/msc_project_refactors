@@ -13,4 +13,4 @@ This project was originally developed as part of my MSc Data Science coursework.
 | Model checkpointing | Individually defined callbacks | Reusable checkpoint function |
 | Model training | Repeated training code | Reusable training function |
 | Model evaluation | Repeated evaluation logic | Model container class for performance metrics and training metadata |
-| Fixed edge-filter CNN added | Models 0&ndash;4 only &mdash; no fixed edge-filter model | Predefined, non-trainable edge and line filters in an additional model |
+| Fixed edge-filter CNN added | Models 0&ndash;3 only &mdash; no fixed edge-filter model | Predefined, non-trainable edge and line filters in an additional model |
