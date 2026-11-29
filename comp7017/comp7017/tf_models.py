@@ -202,7 +202,7 @@ def _build_m4(X_train, normalizer = normalizer):
 
         # Output layer
         layers.Dense(units=10, activation="softmax"),
-    ], name="cnn_dense_head")
+    ], name="fixed_edge_filter_cnn")
     # endregion
 
     return model
