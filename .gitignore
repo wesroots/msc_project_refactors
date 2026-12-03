@@ -1,6 +1,7 @@
 comp7017/data
 .obsidian
 priv_notes/
+dev.ipynb
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

@@ -8,51 +8,64 @@ import numpy as np
 import tensorflow as tf
 
 from keras import layers
+from keras.models import load_model
 from sklearn.metrics import confusion_matrix, precision_score, recall_score, f1_score
 from keras.callbacks import ModelCheckpoint
 from pathlib import Path
 
-from comp7017.kernels import get_prior_kernels, generate_random_kernels
+from comp7017.kernels import get_prior_kernels
 
 tf.get_logger().setLevel("ERROR")
 
 # Model container class
 class ModelResults:
-    def __init__(self, name, history, train_time):
+    def __init__(
+            self,
+            name: str,
+            bmc_path: Path,
+            history,
+            train_time: float
+        ):
         # TF model name
         self.name = name
         # TF model history
         self.history = history.history
         # TF model train time
         self.train_time = train_time
+        # BMC path
+        self.bmc_path = bmc_path
 
         # Intra-training validation-set results
         self.best_epoch = int(np.argmax(self.history["val_accuracy"])) + 1
         self.ckpt_val_acc = self.history["val_accuracy"][self.best_epoch - 1]
         self.ckpt_val_loss = self.history["val_loss"][self.best_epoch - 1]
 
-    # def test_evaluate(self, X_test, y_test) -> None:
-    #     """
-    #     Evalaute on test set
-    #     """
-    #     # Test-set softmax class probabilities for each image in test set
-    #     test_probs = self.tf_model.predict(X_test, batch_size=32)
-    #     # Highest probability class for each image in test set
-    #     self.y_pred = np.argmax(test_probs, axis=1)
+        # Load best model
+        self.ckpt_model = load_model(self.bmc_path)
 
-    #     # Test loss
-    #     self.test_loss, self.test_acc = self.tf_model.evaluate(X_test, y_test, verbose=0)
+        # Instantiate performance metrics dict
+        self.performance_metrics = {}
 
-    #     # P/R/F1
-    #     self.precision = precision_score(y_test, self.y_pred, average="macro")
-    #     self.recall = recall_score(y_test, self.y_pred, average="macro")
-    #     self.f1 = f1_score(y_test, self.y_pred, average="macro")
 
-    def export_results(self, path: Path):
-        pass
+    def calculate_metrics(self, ttv_splits, splits=("train", "val")):
+        # Calculate performance metrics
+        for split in splits:
+            X = ttv_splits[f"X_{split}"]
+            y = ttv_splits[f"y_{split}"]
+
+            y_pred = np.argmax(
+                self.ckpt_model.predict(X, batch_size=32, verbose=0),
+                axis=1
+            )
+
+            self.performance_metrics[split] = {
+                "precision": precision_score(y, y_pred, average="macro"),
+                "recall": recall_score(y, y_pred, average="macro"),
+                "f1": f1_score(y, y_pred, average="macro")
+            }
 
     def __repr__(self):
-        return f"{self.tf_model.name}"
+        return f"{self.name}"
 
     __str__ = __repr__
 
@@ -168,14 +181,10 @@ def _build_m4(X_train, normalizer = normalizer):
     # Normalizer
     normalizer.adapt(X_train)
 
-    # Initializer 1
-    initializer_1 = keras.initializers.Constant(
+    # First-Conv2D layer initializer
+    initializer = keras.initializers.Constant(
         get_prior_kernels(n_channels=1), # type: ignore
     )
-
-    # Initializer 2
-    initializer_2 = generate_random_kernels(shape=(3,3,18,32))
-    # endregion
 
     # region Model architecture
     model = keras.Sequential([
@@ -191,7 +200,7 @@ def _build_m4(X_train, normalizer = normalizer):
         # Filter section 1
         layers.Conv2D(
             filters=18, kernel_size=3,
-            kernel_initializer=initializer_1, trainable=False,
+            kernel_initializer=initializer, trainable=False,
             padding="same", use_bias=False
         ),
         layers.BatchNormalization(),
@@ -201,7 +210,7 @@ def _build_m4(X_train, normalizer = normalizer):
         # Filter section 2
         layers.Conv2D(
             filters=32, kernel_size=3,
-            kernel_initializer=initializer_2, trainable=True,
+            # kernel_initializer=initializer_2, trainable=True,
             padding="same", use_bias=False
         ),
         layers.BatchNormalization(),
@@ -229,8 +238,8 @@ def compile_model(model, loss = "sparse_categorical_crossentropy", optimizer="ad
     model.compile(loss=loss, optimizer=optimizer, metrics=metrics)
     print("Done.")
 
-ALL_MODELS = True
-CURR_MODEL = _build_m0
+ALL_MODELS = False
+CURR_MODEL = _build_m4
 
 # Build models
 def build_models(X_train):
@@ -241,4 +250,4 @@ def build_models(X_train):
         ):
             yield i, builder(X_train)
     else:
-        yield 1, CURR_MODEL(X_train)
+        yield 5, CURR_MODEL(X_train)

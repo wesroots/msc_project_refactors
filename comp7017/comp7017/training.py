@@ -5,7 +5,7 @@ from pathlib import Path
 import time
 
 BATCH_SIZE = 32
-EPOCHS = 30
+EPOCHS = 15
 VERBOSE = True
 
 def create_callback(

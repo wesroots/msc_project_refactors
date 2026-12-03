@@ -36,7 +36,10 @@ def main():
             name=model.name,
             history=hist,
             train_time=train_time,
+            bmc_path=bmc_path
         )
+
+        model_results.calculate_metrics(ttv_splits)
 
         print(f"BMC val: {model_results.ckpt_val_acc:.3f} acc / {model_results.ckpt_val_loss:.3f} loss.")
 

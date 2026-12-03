@@ -22,7 +22,9 @@ def export_training_results(model_results: ModelResults, model_num: int, export_
         "best_epoch": model_results.best_epoch,
         "ckpt_val_acc": model_results.ckpt_val_acc,
         "ckpt_val_loss": model_results.ckpt_val_loss,
-        "history": model_results.history
+        "history": model_results.history,
+        "bmc_path": str(model_results.bmc_path),
+        "metrics": model_results.performance_metrics
     }
 
     export_path = export_path / f"result_{model_num}.{model_results.name}.json"
