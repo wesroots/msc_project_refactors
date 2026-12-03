@@ -229,8 +229,8 @@ def compile_model(model, loss = "sparse_categorical_crossentropy", optimizer="ad
     model.compile(loss=loss, optimizer=optimizer, metrics=metrics)
     print("Done.")
 
-ALL_MODELS = False
-CURR_MODEL = _build_m4
+ALL_MODELS = True
+CURR_MODEL = _build_m0
 
 # Build models
 def build_models(X_train):
@@ -241,4 +241,4 @@ def build_models(X_train):
         ):
             yield i, builder(X_train)
     else:
-        yield 5, CURR_MODEL(X_train)
+        yield 1, CURR_MODEL(X_train)

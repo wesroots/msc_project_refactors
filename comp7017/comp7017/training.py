@@ -5,7 +5,7 @@ from pathlib import Path
 import time
 
 BATCH_SIZE = 32
-EPOCHS = 15
+EPOCHS = 30
 VERBOSE = True
 
 def create_callback(
@@ -19,7 +19,7 @@ def create_callback(
 
     path.mkdir(parents=True, exist_ok=True)
 
-    ckpt_file_path = path / f"checkpoint.{model_number}_{name}.keras"
+    ckpt_file_path = path / f"checkpoint_{model_number}.{name}.keras"
 
     checkpoint = ModelCheckpoint(
         filepath=ckpt_file_path,

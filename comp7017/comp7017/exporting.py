@@ -1,7 +1,21 @@
+import json
+
 from comp7017.tf_models import ModelResults
 from comp7017.config import TRAIN_RESULTS_DIR
 
-def export_training_results(model_results: ModelResults, model_num: int) -> None:
+from pathlib import Path
+
+def confirm_export() -> bool:
+    while True:
+        response = input("Export model training results? [y/n]: ").strip().lower()
+
+        if response in ("y", "n"):
+            print("")
+            return response == "y"
+
+        print("Invalid input, please try again.")
+
+def export_training_results(model_results: ModelResults, model_num: int, export_path: Path = TRAIN_RESULTS_DIR) -> None:
     export_dict = {
         "name": model_results.name,
         "train_time": model_results.train_time,
@@ -11,8 +25,9 @@ def export_training_results(model_results: ModelResults, model_num: int) -> None
         "history": model_results.history
     }
 
-    export_path = TRAIN_RESULTS_DIR / f"{model_results.name}"
+    export_path = export_path / f"result_{model_num}.{model_results.name}.json"
 
-    # ADD EXPORT LOGIC
+    with open(export_path, "w") as f:
+        json.dump(export_dict, f)
 
-    print(f"Exported Model {model_num} training results to '{export_path}'")
+    print(f"Exported Model {model_num} training results as '{export_path}'")
