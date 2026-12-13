@@ -62,7 +62,7 @@ def _get_val_loss_acc_ax(
         x="Metric", y="Value", hue="Model",
         ax=axis,
         palette=palette,
-        linewidth=1, edgecolor="black",
+        linewidth=0.5, edgecolor="black",
         width=0.7
     )
 
@@ -127,24 +127,42 @@ def _get_metrics_df_long(metrics_dict: dict, split: str) -> pd.DataFrame:
     rows = []
 
     # Loop over all models and metrics
-    for model_name, metric_splits in metrics_dict.items():
+    for i, (model_name, metric_splits) in enumerate(metrics_dict.items()):
         row = {
-            "model": model_name,
-            "precision": metric_splits[split]["precision"],
-            "recall": metric_splits[split]["recall"],
-            "f1": metric_splits[split]["f1"]
+            "model": fr"M{i} — '{model_name}'",
+            "Precision": metric_splits[split]["precision"],
+            "Recall": metric_splits[split]["recall"],
+            "F1": metric_splits[split]["f1"]
         }
 
         rows.append(row)
 
     df = pd.DataFrame(rows)
-    df_long = df.melt(id_vars="model", var_name="metric")
+    df_long = df.melt(id_vars="model", var_name="metric", value_name="Value")
     df_long["split"] = split
 
     return df_long
 
-def _get_metrics_axis(df_long: pd.DataFrame) -> Axes:
-    
+def _get_metrics_axis(df_long: pd.DataFrame, axis, name: str, upper_y_lim=1) -> Axes:
+    ax = sns.barplot(
+        data=df_long,
+        x="metric", y="Value", hue="model",
+        ax=axis,
+        palette=custom_palette,
+        linewidth=0.5, edgecolor="black",
+        width=0.7
+    )
+
+    ax.set_ylim((0, upper_y_lim))
+    ax.set_xlabel(name)
+
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+
+    ax.yaxis.grid(True, alpha=0.1, color="black", linewidth=1)
+    ax.set_axisbelow(True)
+
+    return ax
 
 def p_r_f1_barplot(train_results: list[TrainResult]):
     metrics_dict = _get_attributes(train_results, "metrics")
@@ -152,7 +170,19 @@ def p_r_f1_barplot(train_results: list[TrainResult]):
     train_df_long = _get_metrics_df_long(metrics_dict, "train")
     val_df_long = _get_metrics_df_long(metrics_dict, "val")
 
-    sns.barplot(
-        data=train_df_long,
-        x="metric", y="value", hue="model"
+    fig = plt.figure(figsize=(9,5))
+    gs = gridspec.GridSpec(
+        1,2,
+        top=0.88
     )
+
+    train_metrics_fig_ax = fig.add_subplot(gs[0,0])
+    train_metrics_ax = _get_metrics_axis(train_df_long, name= "Train set",axis=train_metrics_fig_ax)
+
+    val_metrics_fig_ax = fig.add_subplot(gs[0,1])
+    val_metrics_ax = _get_metrics_axis(val_df_long, name= "Validation set", axis=val_metrics_fig_ax)
+
+    train_metrics_ax.legend_ = None
+    val_metrics_ax.legend(loc="lower right", fontsize=8)
+
+    return fig
