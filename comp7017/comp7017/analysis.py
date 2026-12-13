@@ -4,11 +4,13 @@ import matplotlib.pyplot as plt
 import matplotlib.gridspec as gridspec
 
 from dataclasses import dataclass
+from matplotlib.axes import Axes
+from matplotlib.figure import Figure
 
-custom_palette = ("#1b263b", "#415a77", "#aaaaaa", "#dddddd")
+custom_palette = ("#dddddd", "#aaaaaa", "#415a77", "#1b263b", "#000000")
 
 @dataclass
-class ModelResults:
+class TrainResult:
     name: str
     train_time: float
     best_epoch: int
@@ -18,10 +20,41 @@ class ModelResults:
     bmc_path: str
     metrics: dict
 
-    # def __repr__(self):
-    #     return f"model_{self.name}"
+def _get_attributes(
+        train_results: list[TrainResult], attribute: str
+    ) -> dict:
+    """
+    ### Returns list of dicts of name and given attribute for each model:
+    ```
+    [
+        {
+            "model_1_name": attribute,
+            ...,
+            "model_n_name": attribute
+        }
+    ]
+    ```
+    -----
+    ### Parameters:
+        - `train_results`: list of model `TrainResult` objects
+        - `attributes`: list of model training attributes to fetch
+    """
 
-def _create_bar_ax(data: pd.DataFrame, axis, palette=custom_palette, upper_y_lim: int = 1):
+    attribute_dict = {}
+
+    for res in train_results:
+        attribute_dict[getattr(res, "name")] = getattr(res, attribute)
+
+    return attribute_dict
+
+# ---------- VALIDATION LOSS/ACC BAR PLOT ----------
+# Helper function for val loss/acc bar plot
+def _get_val_loss_acc_ax(
+        data: pd.DataFrame,
+        axis, palette=custom_palette,
+        upper_y_lim: float = 1
+        ) -> Axes:
+
     data_long = data.melt(id_vars="Model", var_name="Metric", value_name="Value")
 
     ax = sns.barplot(
@@ -37,12 +70,13 @@ def _create_bar_ax(data: pd.DataFrame, axis, palette=custom_palette, upper_y_lim
 
     return ax
 
-def val_loss_acc_bar_plot(model_results: ModelResults):
+# Wrapper for val loss/acc bar plot
+def val_loss_acc_barplot(train_results: list[TrainResult]) -> Figure:
     names = []
     ckpt_val_acc_list = []
     ckpt_val_loss_list = []
 
-    for i, model in enumerate(model_results):
+    for i, model in enumerate(train_results):
         names.append(f"M{i} — '{model.name}'")
         ckpt_val_acc_list.append(model.ckpt_val_acc)
         ckpt_val_loss_list.append(model.ckpt_val_loss)
@@ -60,10 +94,10 @@ def val_loss_acc_bar_plot(model_results: ModelResults):
     )
 
     acc_fig_ax = fig.add_subplot(gs[0,0])
-    acc_ax = _create_bar_ax(table.drop(columns=["Validation Loss"]), axis=acc_fig_ax, upper_y_lim=1)
+    acc_ax = _get_val_loss_acc_ax(table.drop(columns=["Validation Loss"]), axis=acc_fig_ax, upper_y_lim=1)
 
     loss_fig_ax = fig.add_subplot(gs[0,1])
-    loss_ax = _create_bar_ax(table.drop(columns=["Validation Accuracy"]), axis=loss_fig_ax, upper_y_lim=0.6)
+    loss_ax = _get_val_loss_acc_ax(table.drop(columns=["Validation Accuracy"]), axis=loss_fig_ax, upper_y_lim=0.6)
 
     acc_ax.legend_ = None
     loss_ax.legend(loc="upper right", fontsize=8)
@@ -88,4 +122,37 @@ def val_loss_acc_bar_plot(model_results: ModelResults):
 
     return fig
 
-    # sns.barplot(table)
+# ---------- P/R/F1 BAR PLOT ----------
+def _get_metrics_df_long(metrics_dict: dict, split: str) -> pd.DataFrame:
+    rows = []
+
+    # Loop over all models and metrics
+    for model_name, metric_splits in metrics_dict.items():
+        row = {
+            "model": model_name,
+            "precision": metric_splits[split]["precision"],
+            "recall": metric_splits[split]["recall"],
+            "f1": metric_splits[split]["f1"]
+        }
+
+        rows.append(row)
+
+    df = pd.DataFrame(rows)
+    df_long = df.melt(id_vars="model", var_name="metric")
+    df_long["split"] = split
+
+    return df_long
+
+def _get_metrics_axis(df_long: pd.DataFrame) -> Axes:
+    
+
+def p_r_f1_barplot(train_results: list[TrainResult]):
+    metrics_dict = _get_attributes(train_results, "metrics")
+
+    train_df_long = _get_metrics_df_long(metrics_dict, "train")
+    val_df_long = _get_metrics_df_long(metrics_dict, "val")
+
+    sns.barplot(
+        data=train_df_long,
+        x="metric", y="value", hue="model"
+    )
