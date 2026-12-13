@@ -9,6 +9,12 @@ from matplotlib.figure import Figure
 
 custom_palette = ("#dddddd", "#aaaaaa", "#415a77", "#1b263b", "#000000")
 
+TITLE_FONT_SIZE = 16
+AXIS_FONT_SIZE = 14
+XY_LABEL_FONT_SIZE = 12
+LEGEND_FONT_SIZE = 8
+FIGSIZE = (9,5)
+
 @dataclass
 class TrainResult:
     name: str
@@ -72,35 +78,32 @@ def _get_val_loss_acc_ax(
 
 # Wrapper for val loss/acc bar plot
 def val_loss_acc_barplot(train_results: list[TrainResult]) -> Figure:
-    names = []
-    ckpt_val_acc_list = []
-    ckpt_val_loss_list = []
 
-    for i, model in enumerate(train_results):
-        names.append(f"M{i} — '{model.name}'")
-        ckpt_val_acc_list.append(model.ckpt_val_acc)
-        ckpt_val_loss_list.append(model.ckpt_val_loss)
+    ckpt_val_acc_dict = _get_attributes(train_results, "ckpt_val_acc")
+    ckpt_val_loss_dict = _get_attributes(train_results, "ckpt_val_loss")
 
-    table = pd.DataFrame({
+    names = [f"M{i} — '{x}'" for i, x in enumerate(ckpt_val_acc_dict.keys())]
+
+    df = pd.DataFrame({
         "Model": names,
-        "Validation Accuracy": ckpt_val_acc_list,
-        "Validation Loss": ckpt_val_loss_list
+        "Best Checkpoint Validation Accuracy": ckpt_val_acc_dict.values(),
+        "Best Checkpoint Validation Loss": ckpt_val_loss_dict.values()
     })
 
-    fig = plt.figure(figsize=(9,5))
+    fig = plt.figure(figsize=FIGSIZE)
     gs = gridspec.GridSpec(
         1,2,
         top=0.88
     )
 
     acc_fig_ax = fig.add_subplot(gs[0,0])
-    acc_ax = _get_val_loss_acc_ax(table.drop(columns=["Validation Loss"]), axis=acc_fig_ax, upper_y_lim=1)
+    acc_ax = _get_val_loss_acc_ax(df.drop(columns=["Best Checkpoint Validation Loss"]), axis=acc_fig_ax, upper_y_lim=1)
 
     loss_fig_ax = fig.add_subplot(gs[0,1])
-    loss_ax = _get_val_loss_acc_ax(table.drop(columns=["Validation Accuracy"]), axis=loss_fig_ax, upper_y_lim=0.6)
+    loss_ax = _get_val_loss_acc_ax(df.drop(columns=["Best Checkpoint Validation Accuracy"]), axis=loss_fig_ax, upper_y_lim=0.6)
 
     acc_ax.legend_ = None
-    loss_ax.legend(loc="upper right", fontsize=8)
+    loss_ax.legend(loc="upper right", fontsize=LEGEND_FONT_SIZE)
 
     for ax in (acc_ax, loss_ax):
         # Spine
@@ -114,16 +117,34 @@ def val_loss_acc_barplot(train_results: list[TrainResult]) -> Figure:
         # Format axis labels
         # Remove x labels "Metric"
         ax.set_xlabel("")
-        ax.set_ylabel("Value", fontsize=12)
+        ax.set_ylabel("Value", fontsize=XY_LABEL_FONT_SIZE)
 
-    loss_ax.set_title("Loss", fontsize=14)
-    acc_ax.set_title("Accuracy", fontsize=14)
-    fig.suptitle("Validation Loss & Accuracy", fontsize=14)
+    loss_ax.set_title("Loss", fontsize=AXIS_FONT_SIZE)
+    acc_ax.set_title("Accuracy", fontsize=AXIS_FONT_SIZE)
+    fig.suptitle("Validation Loss & Accuracy", fontsize=TITLE_FONT_SIZE)
 
     return fig
 
 # ---------- P/R/F1 BAR PLOT ----------
 def _get_metrics_df_long(metrics_dict: dict, split: str) -> pd.DataFrame:
+    """
+    Takes metrics dictionary in the form:
+    ```
+    {
+        "train": {
+            "precision": value,
+            "recall": value,
+            "f1": value
+        },
+        "val": {
+            "precision": value,
+            "recall": value,
+            "f1": value
+        }
+    }
+    ```
+    and returns a long-form pandas `DataFrame` for plotting.
+    """
     rows = []
 
     # Loop over all models and metrics
@@ -170,7 +191,7 @@ def p_r_f1_barplot(train_results: list[TrainResult]):
     train_df_long = _get_metrics_df_long(metrics_dict, "train")
     val_df_long = _get_metrics_df_long(metrics_dict, "val")
 
-    fig = plt.figure(figsize=(9,5))
+    fig = plt.figure(figsize=FIGSIZE)
     gs = gridspec.GridSpec(
         1,2,
         top=0.88
@@ -183,6 +204,10 @@ def p_r_f1_barplot(train_results: list[TrainResult]):
     val_metrics_ax = _get_metrics_axis(val_df_long, name= "Validation set", axis=val_metrics_fig_ax)
 
     train_metrics_ax.legend_ = None
-    val_metrics_ax.legend(loc="lower right", fontsize=8)
+    val_metrics_ax.legend(loc="lower right", fontsize=LEGEND_FONT_SIZE)
+
+    fig.suptitle("Precision/Recall/F1", fontsize=TITLE_FONT_SIZE)
 
     return fig
+
+# ----------  ----------
