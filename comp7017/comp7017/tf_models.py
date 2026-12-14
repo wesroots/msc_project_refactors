@@ -91,7 +91,7 @@ def _build_m0(X_train, normalizer=normalizer):
 
     return model
 
-# Model 1 -> first CNN
+# CNN1 -> first CNN
 # One convolutional layer
 def _build_m1(X_train, normalizer=normalizer):
     normalizer = layers.Normalization(axis=None)
@@ -230,6 +230,69 @@ def _build_m4(X_train, normalizer = normalizer):
 
     return model
 
+# CNN5 -> iterative refinement
+# Dropped first pooling layer
+def _build_m5(X_train, normalizer = normalizer):
+
+    # region
+    # Normalizer
+    normalizer.adapt(X_train)
+
+    # First-Conv2D layer initializer
+    initializer = keras.initializers.Constant(
+        get_prior_kernels(n_channels=1), # type: ignore
+    )
+
+    # region Model architecture
+    model = keras.Sequential([
+        # Input layer
+        layers.Input(shape=(784,)),
+        # Norm. layer
+        normalizer,
+        # Reshape layer
+        layers.Reshape((28,28,1)),
+
+        # Filter section 1
+        layers.Conv2D(
+            filters=18, kernel_size=3,
+            kernel_initializer=initializer, trainable=False,
+            padding="same", use_bias=False
+        ),
+        layers.BatchNormalization(),
+        layers.ReLU(),
+
+        # Filter section 2
+        layers.Conv2D(
+            filters=64, kernel_size=3,
+            # kernel_initializer=initializer_2, trainable=True,
+            padding="same", use_bias=False
+        ),
+        layers.BatchNormalization(),
+        layers.ReLU(),
+
+        # Filter section 3
+        layers.Conv2D(
+            filters=64, kernel_size=3,
+            padding="same", use_bias=False
+        ),
+        layers.BatchNormalization(),
+        layers.ReLU(),
+
+        layers.MaxPooling2D(pool_size=(2,2)),
+
+        # Small regular ANN
+        layers.Flatten(),
+        layers.Dense(units=128, activation="relu"),
+        layers.Dropout(0.45),
+        layers.Dense(units=64, activation="relu"),
+
+        # Output layer
+        layers.Dense(units=10, activation="softmax"),
+    ], name="fixed_edge_filter_plus_cnn")
+    # endregion
+
+    return model
+
 # Compile model
 def compile_model(model, loss = "sparse_categorical_crossentropy", optimizer="adam", metrics=None):
     print("Compiling model...", end=" ", flush=True)
@@ -239,7 +302,7 @@ def compile_model(model, loss = "sparse_categorical_crossentropy", optimizer="ad
     print("Done.")
 
 ALL_MODELS = False
-CURR_MODEL = _build_m4
+CURR_MODEL = _build_m5
 
 # Build models
 def build_models(X_train):

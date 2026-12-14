@@ -13,7 +13,8 @@ TITLE_FONT_SIZE = 16
 AXIS_FONT_SIZE = 14
 XY_LABEL_FONT_SIZE = 12
 LEGEND_FONT_SIZE = 8
-FIGSIZE = (9,5)
+FIGSIZE_M = (9,5)
+FIGSIZE_L = (11,5)
 
 @dataclass
 class TrainResult:
@@ -25,6 +26,37 @@ class TrainResult:
     history: dict
     bmc_path: str
     metrics: dict
+
+def _format_axes(
+        ax: Axes,
+        labels: tuple[str, str] = ("", ""),
+        title: str = "",
+        spines: bool = True,
+        grid: bool = True,
+        legend: bool = True,
+        legend_loc: str | None = None,
+        ylim: tuple = (0,1)
+    ) -> None:
+
+    if spines:
+        for side in ("top", "right"):
+            ax.spines[side].set_visible(False)
+
+    if grid:
+        ax.yaxis.grid(True, alpha=0.1, color="black", linewidth=1)
+        ax.set_axisbelow(True)
+
+    if not legend:
+        ax.legend_ = None
+    else:
+        ax.legend(fontsize=LEGEND_FONT_SIZE)
+
+    ax.set_xlabel(labels[0], fontsize=XY_LABEL_FONT_SIZE)
+    ax.set_ylabel(labels[1], fontsize=XY_LABEL_FONT_SIZE)
+
+    ax.set_title(title, fontsize=AXIS_FONT_SIZE)
+
+    ax.set_ylim(ylim)
 
 def _get_attributes(
         train_results: list[TrainResult], attribute: str
@@ -90,7 +122,7 @@ def val_loss_acc_barplot(train_results: list[TrainResult]) -> Figure:
         "Best Checkpoint Validation Loss": ckpt_val_loss_dict.values()
     })
 
-    fig = plt.figure(figsize=FIGSIZE)
+    fig = plt.figure(figsize=FIGSIZE_M)
     gs = gridspec.GridSpec(
         1,2,
         top=0.88
@@ -191,7 +223,7 @@ def p_r_f1_barplot(train_results: list[TrainResult]):
     train_df_long = _get_metrics_df_long(metrics_dict, "train")
     val_df_long = _get_metrics_df_long(metrics_dict, "val")
 
-    fig = plt.figure(figsize=FIGSIZE)
+    fig = plt.figure(figsize=FIGSIZE_M)
     gs = gridspec.GridSpec(
         1,2,
         top=0.88
@@ -210,4 +242,53 @@ def p_r_f1_barplot(train_results: list[TrainResult]):
 
     return fig
 
-# ----------  ----------
+# ---------- TRAIN/VAL HISTORY LINE PLOTS ----------
+def plot_history(train_results: list[TrainResult], models: set[int] | None = None) -> Figure:
+
+    # If `models` is left empty, create loop for all models
+    # If `models` specifies model histories to plot, create a list to loop over
+    if models is None:
+        model_loop = set(range(len(train_results)))
+    else:
+        if max(models) > len(train_results):
+            oob_model_nums = list(filter(lambda num: num > len(train_results), models))
+            raise ValueError(f"Model numbers must be less than or equal to the length of `train_results` ({oob_model_nums}).")
+        model_loop = models
+
+    for model_num in model_loop:
+        train_acc_hist = train_results[model_num].history["accuracy"]
+        train_loss_hist = train_results[model_num].history["loss"]
+
+        val_acc_hist = train_results[model_num].history["val_accuracy"]
+        val_loss_hist = train_results[model_num].history["val_loss"]
+
+        fig = plt.figure(figsize=FIGSIZE_L)
+        gs = gridspec.GridSpec(
+            1,2
+        )
+
+        h_acc_ax = fig.add_subplot(gs[0,0])
+        h_loss_ax = fig.add_subplot(gs[0,1])
+
+        for axis, history in zip(
+            (h_acc_ax, h_loss_ax),
+            ((train_acc_hist, val_acc_hist), (train_loss_hist, val_loss_hist))
+        ):
+            sns.lineplot(
+                y=history[0], x=range(len(train_acc_hist)),
+                color=custom_palette[1],
+                ax=axis,
+                label="Training Set"
+            )
+
+            sns.lineplot(
+                y=history[1], x=range(len(val_acc_hist)),
+                color=custom_palette[3],
+                ax=axis,
+                label="Validation Set"
+            )
+
+        _format_axes(h_acc_ax, ylim=(0.4, 1), legend=False, labels=("Epoch", "Value"), title="Accuracy")
+        _format_axes(h_loss_ax, labels=("Epoch", "Value"), title="Loss")
+
+        fig.suptitle(f"Train/Val History per Epoch (M{model_num} — '{train_results[model_num].name}')", fontsize=TITLE_FONT_SIZE)

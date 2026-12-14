@@ -29,7 +29,8 @@ def main():
             y_train=ttv_splits["y_train"],
             X_val=ttv_splits["X_val"],
             y_val=ttv_splits["y_val"],
-            bmc_callback=callback
+            bmc_callback=callback,
+            epochs=30
         )
 
         model_results = ModelResults(
