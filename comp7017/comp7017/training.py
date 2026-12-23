@@ -1,29 +1,22 @@
-from keras.callbacks import ModelCheckpoint
+from comp7017.model_config import ModelConfig, TrainingResults
 from comp7017.config import BMC_DIR
+
+from keras.callbacks import ModelCheckpoint, EarlyStopping
 from pathlib import Path
 
 import time
+import keras
 
-BATCH_SIZE = 32
-EPOCHS = 15
-VERBOSE = True
+def _create_checkpoint_callback(model_config, n) -> tuple[ModelCheckpoint, Path]:
+    print("Creating callback...", end=" ", flush=True)
 
-def create_callback(
-        name: str,
-        model_number: int,
-        monitor: str = "val_accuracy",
-        path: Path = BMC_DIR
-    ) -> tuple[ModelCheckpoint, Path]:
+    BMC_DIR.mkdir(parents=True, exist_ok=True)
 
-    print(f"Creating callback...", end=" ", flush=True)
-
-    path.mkdir(parents=True, exist_ok=True)
-
-    ckpt_file_path = path / f"checkpoint_{model_number}.{name}.keras"
+    ckpt_file_path = BMC_DIR / f"checkpoint_{n}.{model_config.name}.keras"
 
     checkpoint = ModelCheckpoint(
         filepath=ckpt_file_path,
-        monitor=monitor,
+        monitor="val_loss",
         mode="max",
         save_best_only=True
     )
@@ -32,25 +25,77 @@ def create_callback(
 
     return (checkpoint, ckpt_file_path)
 
+def _create_early_stopping_callback():
+    callback = EarlyStopping(
+        monitor="val_loss",
+        patience=5,
+        min_delta=1,
+        mode="min",
+        restore_best_weights=True,
+        verbose=1
+    )
+
+    return callback
+
 def fit_model(
-        model, X_train, y_train, X_val, y_val, bmc_callback: ModelCheckpoint,
-        batch_size=BATCH_SIZE, epochs=EPOCHS, verbose=True
-    ):
+        model_config: ModelConfig, data: dict, n, verbose: int = 1
+    ) -> TrainingResults:
+
+    """
+    Takes `ModelConfig` object, creates callback & BMC Path objects, fits model, and returns:
+    - `history` -> list
+    - `train_time` -> float
+    - `bmc_path` -> Path
+    """
+
+    if verbose not in {0, 1}:
+        raise ValueError(f"Verbosity mode should be either 0 or 1. Given: {verbose}.")
+
+    early_stopping_callback = _create_early_stopping_callback()
+
+    # Create callback object (val accuracy) and BMC path to recall ckpt weights
+    checkpoint_callback, bmc_path = _create_checkpoint_callback(model_config, n)
+
+    model = model_config.build(X_train=[data["X_train"]])
+
+    optimizer = keras.optimizers.get(model_config.optimizer)
+
+    if optimizer is None:
+        raise ValueError(f"No optimizer returned (`model.config.optimizer` = `{model_config.optimizer}`)")
+
+    optimizer.learning_rate = model_config.learning_rate
+
+    if verbose != 1:
+        print("Compiling model...", end=" ", flush=True)
+
+    model.compile(
+        loss=model_config.loss,
+        optimizer=model_config.optimizer,
+        metrics=model_config.metrics
+    )
+    if verbose != 1:
+        print("Done.")
+        print(f"Fitting model...")
 
     start_time = time.perf_counter()
 
-    print(f"Beginning training...")
-
-    hist = model.fit(
-        X_train, y_train,
-        batch_size=batch_size,
-        epochs=epochs,
-        verbose=verbose,
-        validation_data=(X_val, y_val),
-        callbacks=[bmc_callback]
+    history = model.fit(
+        data["X_train"], data["y_train"],
+        batch_size=model_config.batch_size,
+        epochs=model_config.epochs,
+        verbose=model_config.verbose,
+        validation_data=(data["X_val"], data["y_val"]),
+        callbacks=[early_stopping_callback, checkpoint_callback]
     )
 
     train_time = time.perf_counter() - start_time
-    print(f"Training complete; elapsed time: {train_time // 60:.0f}m {train_time % 60:.2f}s.")
 
-    return hist, train_time
+    if verbose != 1:
+        print(f"Model fit; elapsed time: {train_time // 60:.0f}m {train_time % 60:.2f}s.")
+
+    return TrainingResults(
+        name=model_config.name,
+        history=history.history,
+        train_time=train_time,
+        bmc_path=bmc_path
+    )

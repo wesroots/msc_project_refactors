@@ -1,54 +1,59 @@
-from comp7017.data import load_classes, prepare_xy_splits, prepare_ttv_splits
-from comp7017.tf_models import build_models, compile_model, ModelResults
-from comp7017.training import create_callback, fit_model
-from comp7017.exporting import confirm_export, export_training_results
+import sys
+import argparse
 
-def main():
+from comp7017.data import download_classes, prepare_xy_splits, prepare_ttv_splits
+from comp7017.training import fit_model
+from comp7017.exporting import export_results
+from comp7017.model_config import MODEL_CONFIGS, TrainingResults, ModelResults
+from comp7017.evaluation import evaluate_model
 
-    export = confirm_export()
+def main(models: list[str], export: bool):
 
-    # ---------- LOAD DATA ----------
     print("<<< LOADING & PROCESSING DATA >>>")
-    load_classes()
+    download_classes(verbose=1)
 
-    X, y = prepare_xy_splits()
+    X, y = prepare_xy_splits(verbose=1)
+    ttv_splits = prepare_ttv_splits(X, y, verbose=1)
 
-    ttv_splits = prepare_ttv_splits(X, y)
+    if len(models) == 1 and models[0] == "all":
+        models = list(MODEL_CONFIGS.keys())
 
-    # ---------- FIT MODEL ----------
-    model_generator = build_models(ttv_splits["X_train"])
+    for model in models:
+        print(f"\n<<< TRAINING MODEL {model[-1]} ({MODEL_CONFIGS[model].name}) >>>")
+        # Given model configuration, return fitted model results:
+        # `name`, `history`, `train_time`, `bmc_path`
+        training_results: TrainingResults = fit_model(MODEL_CONFIGS[model], ttv_splits, model[-1], verbose=1)
 
-    for i, model in model_generator:
-        print(f"<<< CONSTRUCTING & FITTING MODEL {i} ('{model.name}') >>>")
-        compile_model(model)
-
-        callback, bmc_path = create_callback(model.name, i)
-        hist, train_time = fit_model(
-            model=model,
-            X_train=ttv_splits["X_train"],
-            y_train=ttv_splits["y_train"],
-            X_val=ttv_splits["X_val"],
-            y_val=ttv_splits["y_val"],
-            bmc_callback=callback,
-            epochs=30
-        )
-
-        model_results = ModelResults(
-            name=model.name,
-            history=hist,
-            train_time=train_time,
-            bmc_path=bmc_path
-        )
-
-        model_results.calculate_metrics(ttv_splits)
-
-        print(f"BMC val: {model_results.ckpt_val_acc:.3f} acc / {model_results.ckpt_val_loss:.3f} loss.")
+        # Pass model_results object, load best ckpt model, evaluate on val and train splits, return:
+        # `best_epoch`, `val_accuracy`, `val_loss`, `train_accuracy`, `train_loss`, `val_precision`, `val_recall`, `val_f1`
+        ckpt_eval_results: ModelResults = evaluate_model(training_results, ttv_splits)
 
         if export:
-            export_training_results(model_results, i)
-        else:
-            print("Training data not saved.")
-        print("")
+            export_results(training_results, ckpt_eval_results, model_num=int(model[-1]))
+
 
 if __name__ == "__main__":
-    main()
+    model_choices = list(MODEL_CONFIGS.keys()) + ["all"]
+
+    parser = argparse.ArgumentParser(prog="PROG", usage="%(prog)s [options]")
+
+    # Models argument
+    parser.add_argument(
+        "-m", "--models",
+        type=str,
+        nargs="+",
+        choices= model_choices,
+        default=["all"],
+        help="Select models to train. E.g.: `['m0', 'm2', 'm3']`. Default = `['all']`"
+    )
+
+    # Export boolean flag argument
+    parser.add_argument(
+            "-e", "--export",
+            action="store_true",
+            help="Export training results."
+        )
+
+    args = parser.parse_args()
+
+    main(models=args.models, export=args.export)

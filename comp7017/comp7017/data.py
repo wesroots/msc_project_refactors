@@ -20,8 +20,12 @@ tf.random.set_seed(RANDOM_SEED)
 
 BITMAPS_DIR.mkdir(parents=True, exist_ok=True)
 
-def load_classes():
-    print("Downloading classes...", end=" ", flush=True)
+def download_classes(verbose: int = 2):
+    if verbose not in {0, 1, 2}:
+        raise ValueError(f"Verbosity mode should be either 0, 1 or 2. Given: {verbose}.")
+
+    if verbose != 0:
+        print("Downloading classes...", end=" ", flush=True)
     n_new_dl = 0
     n_existing_dl = 0
     for cls in CLASSES:
@@ -31,11 +35,18 @@ def load_classes():
             n_new_dl += 1
         else:
             n_existing_dl += 1
-    print("Done.")
-    print(f"{n_new_dl} file(s) downloaded; {n_existing_dl} already downloaded.")
 
-def prepare_xy_splits() -> tuple[NDArray, NDArray]:
-    print("Preparing X/y splits...", end=" ", flush=True)
+    if verbose != 0:
+        print("Done.")
+        if verbose == 2:
+            print(f"{n_new_dl} file(s) downloaded; {n_existing_dl} already downloaded.")
+
+def prepare_xy_splits(verbose: int = 3) -> tuple[NDArray, NDArray]:
+    if verbose not in {0, 1, 2}:
+        raise ValueError(f"Verbosity mode should be either 0, 1 or 2. Given: {verbose}.")
+
+    if verbose != 0:
+        print("Preparing X/y splits...", end=" ", flush=True)
     X_list = []
     y_list = []
 
@@ -51,13 +62,19 @@ def prepare_xy_splits() -> tuple[NDArray, NDArray]:
     X = np.vstack(X_list)
     y = np.concatenate(y_list)
 
-    print("Done.")
-    print(f" - X: {X.shape}, y: {y.shape}")
+    if verbose != 0:
+        print("Done.")
+        if verbose == 2:
+            print(f" - X: {X.shape}, y: {y.shape}")
 
     return (X, y)
 
-def prepare_ttv_splits(X: NDArray, y: NDArray):
-    print("Preparing train/test/val splits...", end=" ", flush=True)
+def prepare_ttv_splits(X: NDArray, y: NDArray, verbose: int = 2):
+    if verbose not in {0, 1, 2}:
+        raise ValueError(f"Verbosity mode should be either 0, 1 or 2. Given: {verbose}.")
+
+    if verbose != 0:
+        print("Preparing train/test/val splits...", end=" ", flush=True)
 
     # Split dataset into stratified train and test sets
     X_train, X_test, y_train, y_test = train_test_split(
@@ -78,9 +95,11 @@ def prepare_ttv_splits(X: NDArray, y: NDArray):
         "y_val": y_val
     }
 
-    print("Done.")
-    for label, split in ttv_splits.items():
-        print(f" - {label}: {split.shape}")
-    print("")
+    if verbose != 0:
+        print("Done.")
+
+        if verbose == 2:
+            for label, split in ttv_splits.items():
+                print(f" - {label}: {split.shape}")
 
     return ttv_splits
