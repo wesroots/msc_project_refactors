@@ -8,7 +8,7 @@ from keras.models import load_model
 def evaluate_model(training_results: TrainingResults, data) -> ModelResults:
 
     model: keras.Model = load_model(training_results.bmc_path)
-    best_epoch = int(np.argmax(training_results.history["val_accuracy"]))
+    best_epoch = int(np.argmin(training_results.history["val_loss"]))
 
     metrics = {}
 
@@ -33,14 +33,21 @@ def evaluate_model(training_results: TrainingResults, data) -> ModelResults:
     return ModelResults(
         name=training_results.name,
         train_time=training_results.train_time,
-        history=training_results.history,
         bmc_path=training_results.bmc_path,
         best_epoch=best_epoch,
-        val_accuracy=metrics["val"]["acc"],
-        val_loss=metrics["val"]["loss"],
-        val_precision=metrics["val"]["precision"],
-        val_recall=metrics["val"]["recall"],
-        val_f1=metrics["val"]["f1"],
-        train_accuracy=metrics["train"]["acc"],
-        train_loss=metrics["train"]["loss"]
+        history=training_results.history,
+        val_metrics={
+            "accuracy": metrics["val"]["acc"],
+            "loss": metrics["val"]["loss"],
+            "precision": metrics["val"]["precision"],
+            "recall": metrics["val"]["recall"],
+            "f1": metrics["val"]["f1"],
+        },
+        train_metrics={
+            "accuracy": metrics["train"]["acc"],
+            "loss": metrics["train"]["loss"],
+            "precision": metrics["train"]["precision"],
+            "recall": metrics["train"]["recall"],
+            "f1": metrics["train"]["f1"],
+        }
     )

@@ -46,13 +46,8 @@ class ModelResults:
     history: dict[str, list[float]]
     bmc_path: Path
     best_epoch: int
-    val_accuracy: float
-    val_loss: float
-    val_precision: float
-    val_recall: float
-    val_f1: float
-    train_accuracy: float
-    train_loss: float
+    val_metrics: dict
+    train_metrics: dict
 
 
 # Define normalizer

@@ -20,15 +20,10 @@ def export_results(
         "best_epoch": best_checkpoint_results.best_epoch,
         # History
         "history": training_results.history,
-        # BMC Metrics
-        "val_accuracy": best_checkpoint_results.val_accuracy,
-        "val_loss": best_checkpoint_results.val_loss,
-        "val_precision": best_checkpoint_results.val_precision,
-        "val_recall": best_checkpoint_results.val_recall,
-        "val_f1": best_checkpoint_results.val_f1,
-        # Training set accuracy/loss
-        "train_accuracy": best_checkpoint_results.train_accuracy,
-        "train_loss": best_checkpoint_results.train_loss
+        # Val Metrics
+        "val_metrics": best_checkpoint_results.val_metrics,
+        # Train Metrics
+        "train_metrics": best_checkpoint_results.train_metrics
     }
 
     export_path = export_path / f"result_{model_num}.{training_results.name}.json"

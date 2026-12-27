@@ -6,6 +6,7 @@ from pathlib import Path
 
 import time
 import keras
+import numpy as np
 
 def _create_checkpoint_callback(model_config, n) -> tuple[ModelCheckpoint, Path]:
     print("Creating callback...", end=" ", flush=True)
@@ -17,7 +18,7 @@ def _create_checkpoint_callback(model_config, n) -> tuple[ModelCheckpoint, Path]
     checkpoint = ModelCheckpoint(
         filepath=ckpt_file_path,
         monitor="val_loss",
-        mode="max",
+        mode="min",
         save_best_only=True
     )
 
@@ -29,7 +30,7 @@ def _create_early_stopping_callback():
     callback = EarlyStopping(
         monitor="val_loss",
         patience=5,
-        min_delta=1,
+        min_delta=0,
         mode="min",
         restore_best_weights=True,
         verbose=1
@@ -65,7 +66,7 @@ def fit_model(
 
     optimizer.learning_rate = model_config.learning_rate
 
-    if verbose != 1:
+    if verbose != 0:
         print("Compiling model...", end=" ", flush=True)
 
     model.compile(
@@ -73,7 +74,7 @@ def fit_model(
         optimizer=model_config.optimizer,
         metrics=model_config.metrics
     )
-    if verbose != 1:
+    if verbose != 0:
         print("Done.")
         print(f"Fitting model...")
 
@@ -90,8 +91,9 @@ def fit_model(
 
     train_time = time.perf_counter() - start_time
 
-    if verbose != 1:
+    if verbose != 0:
         print(f"Model fit; elapsed time: {train_time // 60:.0f}m {train_time % 60:.2f}s.")
+        print(f"Best epoch: {int(np.argmin(history.history['val_loss']))}")
 
     return TrainingResults(
         name=model_config.name,
